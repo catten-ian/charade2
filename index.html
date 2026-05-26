@@ -5,14 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Charade 2 - 你说我猜</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
             display: flex;
@@ -20,35 +15,18 @@
             justify-content: center;
             padding: 20px;
         }
-
         .container {
             background: white;
             border-radius: 24px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
             padding: 60px 80px;
             text-align: center;
             max-width: 500px;
             width: 100%;
         }
-
-        .logo {
-            font-size: 64px;
-            margin-bottom: 10px;
-        }
-
-        h1 {
-            font-size: 42px;
-            color: #333;
-            margin-bottom: 8px;
-            font-weight: 700;
-        }
-
-        .subtitle {
-            color: #666;
-            font-size: 16px;
-            margin-bottom: 50px;
-        }
-
+        .logo { font-size: 64px; margin-bottom: 10px; }
+        h1 { font-size: 42px; color: #333; margin-bottom: 8px; font-weight: 700; }
+        .subtitle { color: #666; font-size: 16px; margin-bottom: 50px; }
         .btn {
             width: 100%;
             padding: 18px 30px;
@@ -60,118 +38,22 @@
             transition: all 0.3s ease;
             margin-bottom: 16px;
         }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(102,126,234,0.4); }
+        .btn-secondary { background: #f5f5f5; color: #333; }
+        .btn-secondary:hover { background: #e8e8e8; transform: translateY(-2px); }
+        .hidden { display: none !important; }
+        .loading { opacity: 0.6; pointer-events: none; }
+        .option-group { margin-bottom: 20px; text-align: left; }
+        .option-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+        .option-group select, .option-group input {
+            width: 100%; padding: 12px; border: 2px solid #e0e0e0;
+            border-radius: 8px; font-size: 14px;
         }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn-secondary {
-            background: #f5f5f5;
-            color: #333;
-        }
-
-        .btn-secondary:hover {
-            background: #e8e8e8;
-            transform: translateY(-2px);
-        }
-
-        .divider {
-            display: flex;
-            align-items: center;
-            margin: 30px 0;
-            color: #999;
-        }
-
-        .divider::before,
-        .divider::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: #e0e0e0;
-        }
-
-        .divider span {
-            padding: 0 20px;
-            font-size: 14px;
-        }
-
-        .room-code-input {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-
-        .room-code-input input {
-            flex: 1;
-            padding: 18px 20px;
-            border: 2px solid #e0e0e0;
-            border-radius: 12px;
-            font-size: 18px;
-            text-align: center;
-            letter-spacing: 4px;
-            text-transform: uppercase;
-            transition: border-color 0.3s;
-        }
-
-        .room-code-input input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-
-        .room-code-input input::placeholder {
-            letter-spacing: normal;
-            text-transform: none;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        .loading {
-            opacity: 0.6;
-            pointer-events: none;
-        }
-
-        .error-msg {
-            color: #e74c3c;
-            font-size: 14px;
-            margin-top: -10px;
-            margin-bottom: 16px;
-            display: none;
-        }
-
-        .error-msg.show {
-            display: block;
-        }
-
-        /* 动画 */
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .container {
-            animation: fadeIn 0.5s ease;
-        }
-
-        /* 响应式 */
-        @media (max-width: 600px) {
-            .container {
-                padding: 40px 30px;
-            }
-            h1 {
-                font-size: 32px;
-            }
-            .logo {
-                font-size: 48px;
-            }
-        }
+        .categories-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .category-item { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .category-item input { width: 18px; height: 18px; }
+        .category-item label { font-size: 14px; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -182,181 +64,222 @@
 
         <!-- 主界面 -->
         <div id="main-view">
-            <button class="btn btn-primary" onclick="showCreateRoom()">
-                ➕ 创建房间
-            </button>
-            <button class="btn btn-secondary" onclick="showJoinRoom()">
-                🚪 加入房间
-            </button>
+            <button class="btn btn-primary" onclick="showCreateRoom()">➕ 创建房间</button>
+            <button class="btn btn-secondary" onclick="showJoinRoom()">🚪 加入房间</button>
         </div>
 
         <!-- 创建房间界面 -->
         <div id="create-view" class="hidden">
-            <div style="text-align: left; margin-bottom: 20px;">
-                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">AI 模式：</label>
-                <select id="ai-mode" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
-                    <option value="both">🤖 AI 参与描述和猜测</option>
-                    <option value="describe_only">🗣️ AI 只描述，不猜测</option>
-                    <option value="guess_only">🤔 AI 只猜测，不描述</option>
+            <div class="option-group">
+                <label>🔒 房间密码（可选）</label>
+                <input type="text" id="room-password" placeholder="不设置密码则所有人可加入">
+            </div>
+            
+            <div class="option-group">
+                <label>🎯 难度模式</label>
+                <select id="difficulty">
+                    <option value="mixed">混合（默认）</option>
+                    <option value="easy">简单</option>
+                    <option value="medium">中等</option>
+                    <option value="hard">困难</option>
+                    <option value="progressive">渐进（由易到难）</option>
                 </select>
             </div>
             
-            <div style="text-align: left; margin-bottom: 20px;">
-                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">词语选择数量：</label>
-                <select id="word-choices" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
-                    <option value="1">1 个词语（默认）</option>
-                    <option value="2">2 个词语可选</option>
-                    <option value="3">3 个词语可选</option>
-                    <option value="4">4 个词语可选</option>
+            <div class="option-group">
+                <label>⏱️ 超时（秒）</label>
+                <select id="timeout">
+                    <option value="30">30秒</option>
+                    <option value="45">45秒</option>
+                    <option value="60" selected>60秒</option>
+                    <option value="90">90秒</option>
+                    <option value="120">120秒</option>
                 </select>
             </div>
             
-            <button class="btn btn-primary" onclick="createRoom()" id="create-btn">
-                🎮 开始游戏
-            </button>
-            <button class="btn btn-secondary" onclick="showMain()">
-                ← 返回
-            </button>
+            <div class="option-group">
+                <label>🤖 AI玩家</label>
+                <select id="ai-count">
+                    <option value="0">无</option>
+                    <option value="1">1个</option>
+                    <option value="2">2个</option>
+                    <option value="3">3个</option>
+                    <option value="4">4个</option>
+                </select>
+            </div>
+            
+            <div class="option-group">
+                <label>🎯 AI模式</label>
+                <select id="ai-mode">
+                    <option value="both">描述和猜测（默认）</option>
+                    <option value="describe_only">只描述，不猜测</option>
+                    <option value="guess_only">只猜测，不描述</option>
+                </select>
+            </div>
+            
+            <div class="option-group">
+                <label>📝 词语选择数量</label>
+                <select id="word-choices">
+                    <option value="1">1个词语（默认）</option>
+                    <option value="2">2个词语可选</option>
+                    <option value="3">3个词语可选</option>
+                    <option value="4">4个词语可选</option>
+                </select>
+            </div>
+            
+            <div class="option-group">
+                <label>📂 词语类别（默认全选）</label>
+                <div class="categories-grid">
+                    <div class="category-item"><input type="checkbox" id="cat-animal" checked><label for="cat-animal">动物</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-food" checked><label for="cat-food">食物</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-job" checked><label for="cat-job">职业</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-place" checked><label for="cat-place">地点</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-idiom" checked><label for="cat-idiom">成语</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-object" checked><label for="cat-object">物品</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-sport" checked><label for="cat-sport">运动</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-action" checked><label for="cat-action">动作</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-tech" checked><label for="cat-tech">科技</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-entertainment" checked><label for="cat-entertainment">娱乐</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-history" checked><label for="cat-history">历史</label></div>
+                    <div class="category-item"><input type="checkbox" id="cat-nature" checked><label for="cat-nature">自然</label></div>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" onclick="createRoom()" id="create-btn">🎮 创建房间</button>
+            <button class="btn btn-secondary" onclick="showMain()">← 返回</button>
         </div>
 
         <!-- 加入房间界面 -->
         <div id="join-view" class="hidden">
-            <div class="room-code-input">
-                <input type="text" id="room-code" placeholder="输入房间码" maxlength="6" autocomplete="off">
+            <div class="option-group">
+                <label>房间码</label>
+                <input type="text" id="room-code" placeholder="输入6位房间码" maxlength="6" style="text-transform: uppercase; letter-spacing: 4px;">
             </div>
-            <p class="error-msg" id="error-msg">房间码无效或房间不存在</p>
-            <button class="btn btn-primary" onclick="joinRoom()" id="join-btn">
-                🚀 加入
-            </button>
-            <button class="btn btn-secondary" onclick="showMain()">
-                ← 返回
-            </button>
+            <button class="btn btn-primary" onclick="joinRoom()" id="join-btn">🚀 加入</button>
+            <button class="btn btn-secondary" onclick="showMain()">← 返回</button>
         </div>
     </div>
 
     <script>
-        // 视图切换
         function showMain() {
             document.getElementById('main-view').classList.remove('hidden');
             document.getElementById('create-view').classList.add('hidden');
             document.getElementById('join-view').classList.add('hidden');
-            document.getElementById('error-msg').classList.remove('show');
         }
-
         function showCreateRoom() {
             document.getElementById('main-view').classList.add('hidden');
             document.getElementById('create-view').classList.remove('hidden');
         }
-
         function showJoinRoom() {
             document.getElementById('main-view').classList.add('hidden');
             document.getElementById('join-view').classList.remove('hidden');
             document.getElementById('room-code').focus();
         }
-
-        // 生成房间码
-        function generateRoomCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 6; i++) {
-                code += chars[Math.floor(Math.random() * chars.length)];
-            }
-            return code;
+        
+        function getSelectedCategories() {
+            const cats = [];
+            if (document.getElementById('cat-animal').checked) cats.push('动物');
+            if (document.getElementById('cat-food').checked) cats.push('食物');
+            if (document.getElementById('cat-job').checked) cats.push('职业');
+            if (document.getElementById('cat-place').checked) cats.push('地点');
+            if (document.getElementById('cat-idiom').checked) cats.push('成语');
+            if (document.getElementById('cat-object').checked) cats.push('物品');
+            if (document.getElementById('cat-sport').checked) cats.push('运动');
+            if (document.getElementById('cat-action').checked) cats.push('动作');
+            if (document.getElementById('cat-tech').checked) cats.push('科技');
+            if (document.getElementById('cat-entertainment').checked) cats.push('娱乐');
+            if (document.getElementById('cat-history').checked) cats.push('历史');
+            if (document.getElementById('cat-nature').checked) cats.push('自然');
+            return cats;
+        }
+        
+        function setCookie(name, value, days) {
+            const expires = new Date(Date.now() + days * 864e5).toUTCString();
+            document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + expires + '; path=/';
         }
 
-        // 创建房间
         async function createRoom() {
             const btn = document.getElementById('create-btn');
             btn.classList.add('loading');
             btn.textContent = '创建中...';
             
-            // 获取用户选择的选项
-            const aiMode = document.getElementById('ai-mode').value;
-            const wordChoices = parseInt(document.getElementById('word-choices').value);
+            const body = {
+                password: document.getElementById('room-password').value,
+                difficulty: document.getElementById('difficulty').value,
+                timeout_seconds: parseInt(document.getElementById('timeout').value),
+                ai_count: parseInt(document.getElementById('ai-count').value),
+                ai_mode: document.getElementById('ai-mode').value,
+                word_choices: parseInt(document.getElementById('word-choices').value),
+                categories: getSelectedCategories()
+            };
 
             try {
-                const response = await fetch('api/create_room.php', {
+                const res = await fetch('api/create_room.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ai_mode: aiMode, word_choices: wordChoices })
+                    body: JSON.stringify(body)
                 });
-                const data = await response.json();
-
+                const data = await res.json();
+                
                 if (data.success) {
-                    // 保存房间信息到 sessionStorage
-                    sessionStorage.setItem('roomId', data.room_id);
-                    sessionStorage.setItem('roomCode', data.room_code);
+                    setCookie('charade2_uid', data.user_id, 30);
+                    setCookie('charade2_room', data.room_id, 30);
+                    setCookie('charade2_code', data.room_code, 30);
+                    setCookie('charade2_host', 'true', 30);
                     sessionStorage.setItem('user_id', data.user_id);
-                    sessionStorage.setItem('isHost', 'true');
-                    // 跳转到游戏房间
-                    window.location.href = 'room.html?id=' + data.room_id;
+                    sessionStorage.setItem('is_host', 'true');
+                    sessionStorage.setItem('roomCode', data.room_code);
+                    window.location.href = 'room.html?id=' + data.room_id + '&code=' + data.room_code;
                 } else {
                     alert('创建失败：' + (data.error || '未知错误'));
                     btn.classList.remove('loading');
-                    btn.textContent = '🎮 开始游戏';
+                    btn.textContent = '🎮 创建房间';
                 }
             } catch (e) {
                 alert('网络错误，请重试');
                 btn.classList.remove('loading');
-                btn.textContent = '🎮 开始游戏';
+                btn.textContent = '🎮 创建房间';
             }
         }
 
-        // 加入房间
         async function joinRoom() {
             const code = document.getElementById('room-code').value.trim().toUpperCase();
-            const errorMsg = document.getElementById('error-msg');
-
             if (code.length !== 6) {
-                errorMsg.textContent = '请输入6位房间码';
-                errorMsg.classList.add('show');
+                alert('请输入6位房间码');
                 return;
             }
-
+            
             const btn = document.getElementById('join-btn');
             btn.classList.add('loading');
             btn.textContent = '加入中...';
-            errorMsg.classList.remove('show');
 
             try {
-                const response = await fetch('api/join_room.php', {
+                const res = await fetch('api/join_room.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ room_code: code })
                 });
-                const data = await response.json();
-
+                const data = await res.json();
+                
                 if (data.success) {
-                    sessionStorage.setItem('roomId', data.room_id);
-                    sessionStorage.setItem('roomCode', code);
+                    setCookie('charade2_uid', data.user_id, 30);
+                    setCookie('charade2_room', data.room_id, 30);
+                    setCookie('charade2_code', code, 30);
                     sessionStorage.setItem('user_id', data.user_id);
-                    sessionStorage.setItem('isHost', 'false');
-                    window.location.href = 'room.html?id=' + data.room_id;
+                    sessionStorage.setItem('is_host', 'false');
+                    sessionStorage.setItem('roomCode', code);
+                    window.location.href = 'room.html?id=' + data.room_id + '&code=' + code;
                 } else {
-                    errorMsg.textContent = data.error || '房间不存在或已满';
-                    errorMsg.classList.add('show');
+                    alert('加入失败：' + (data.error || '房间不存在'));
                     btn.classList.remove('loading');
                     btn.textContent = '🚀 加入';
                 }
             } catch (e) {
-                errorMsg.textContent = '网络错误，请重试';
-                errorMsg.classList.add('show');
+                alert('网络错误，请重试');
                 btn.classList.remove('loading');
                 btn.textContent = '🚀 加入';
             }
         }
-
-        // 回车加入
-        document.getElementById('room-code').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                joinRoom();
-            }
-        });
-
-        // 自动大写
-        document.getElementById('room-code').addEventListener('input', function(e) {
-            e.target.value = e.target.value.toUpperCase();
-        });
     </script>
 </body>
 </html>
