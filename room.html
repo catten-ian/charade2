@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>游戏房间 - Charade 2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        /* 顶部栏 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .room-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .room-code {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .room-status {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .btn-leave {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-leave:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* 主内容区 */
+        .main {
+            display: grid;
+            grid-template-columns: 280px 1fr 300px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            min-height: calc(100vh - 60px);
+        }
+
+        /* 玩家列表 */
+        .players-panel {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .player-list {
+            list-style: none;
+        }
+
+        .player-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #f8f8f8;
+        }
+
+        .player-item.self {
+            background: #e8f4fd;
+            border: 1px solid #667eea;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .player-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .player-name {
+            font-weight: 500;
+        }
+
+        .player-name .host-badge {
+            background: #ffd700;
+            color: #333;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            margin-left: 5px;
+        }
+
+        .player-score {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        /* 游戏区域 */
+        .game-area {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .waiting-message {
+            text-align: center;
+        }
+
+        .waiting-message h2 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .waiting-message p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .share-code {
+            background: #f8f8f8;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .share-code .code {
+            font-size: 32px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .share-code .hint {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-start:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 游戏进行中 */
+        .game-playing {
+            width: 100%;
+            text-align: center;
+        }
+
+        .round-info {
+            font-size: 14px;
+            color: #999;
+            margin-bottom: 20px;
+        }
+
+        .word-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px 50px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+        }
+
+        .word-display .role {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+
+        .word-display .word {
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .word-display .hint-text {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+
+        .description-area {
+            width: 100%;
+            max-width: 500px;
+            margin: 20px auto;
+        }
+
+        .description-area textarea {
+            width: 100%;
+            height: 120px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 16px;
+            resize: none;
+            transition: border-color 0.3s;
+        }
+
+        .description-area textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-send {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* 聊天面板 */
+        .chat-panel {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            max-height: 500px;
+        }
+
+        .chat-msg {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            background: #f8f8f8;
+        }
+
+        .chat-msg.system {
+            background: #fff3cd;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .chat-msg .sender {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 3px;
+        }
+
+        .chat-msg .text {
+            color: #333;
+        }
+
+        .chat-msg .time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-chat {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* 响应式 */
+        @media (max-width: 1000px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+            .players-panel, .chat-panel {
+                order: 2;
+            }
+            .game-area {
+                order: 1;
+            }
+        }
+
+        /* 隐藏 */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部栏 -->
+    <div class="header">
+        <div class="room-info">
+            <span class="room-code" id="room-code-display">------</span>
+            <span class="room-status" id="room-status">等待玩家加入...</span>
+        </div>
+        <button class="btn-leave" onclick="leaveRoom()">离开房间</button>
+    </div>
+
+    <!-- 主内容 -->
+    <div class="main">
+        <!-- 玩家列表 -->
+        <div class="players-panel">
+            <div class="panel-title">👥 玩家 (<span id="player-count">0</span>/8)</div>
+            <ul class="player-list" id="player-list">
+                <!-- 动态填充 -->
+            </ul>
+        </div>
+
+        <!-- 游戏区域 -->
+        <div class="game-area">
+            <!-- 等待中 -->
+            <div id="waiting-view" class="waiting-message">
+                <h2>等待玩家加入</h2>
+                <div class="share-code">
+                    <div class="hint">分享房间码给朋友</div>
+                    <div class="code" id="share-code">------</div>
+                </div>
+                <p>至少需要 2 名玩家才能开始游戏</p>
+                <button class="btn-start" id="btn-add-ai" onclick="addAIPlayer()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin-bottom: 10px; padding: 12px 30px; font-size: 16px;">
+                    🤖 添加 AI 玩家
+                </button>
+                <button class="btn-start" id="btn-start" onclick="startGame()" disabled>
+                    开始游戏
+                </button>
+            </div>
+
+            <!-- 游戏进行中 -->
+            <div id="playing-view" class="game-playing hidden">
+                <div class="round-info">第 <span id="current-round">1</span> / <span id="max-rounds">5</span> 轮</div>
+                
+                <!-- 描述者视角 -->
+                <div id="describer-view" class="hidden">
+                    <div class="word-display">
+                        <div class="role">你是描述者</div>
+                        <div class="word" id="current-word">词语</div>
+                        <div class="hint-text">用文字描述这个词语，但不能直接说出来</div>
+                    </div>
+                    <div class="description-area">
+                        <textarea id="description-input" placeholder="输入你的描述..."></textarea>
+                        <button class="btn-send" onclick="sendDescription()">发送描述</button>
+                    </div>
+                </div>
+
+                <!-- 猜测者视角 -->
+                <div id="guesser-view" class="hidden">
+                    <div class="word-display">
+                        <div class="role">描述者的提示</div>
+                        <div class="word" id="description-text">等待描述...</div>
+                    </div>
+                    <div class="description-area">
+                        <textarea id="guess-input" placeholder="输入你的猜测..."></textarea>
+                        <button class="btn-send" onclick="submitGuess()">提交答案</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 聊天面板 -->
+        <div class="chat-panel">
+            <div class="panel-title">💬 聊天</div>
+            <div class="chat-messages" id="chat-messages">
+                <!-- 动态填充 -->
+            </div>
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" id="chat-input" placeholder="输入消息...">
+                <button class="btn-chat" onclick="sendChat()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态
+        let roomId = '';
+        let roomCode = '';
+        let userId = '';
+        let isHost = false;
+        let pollInterval = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 从 URL、cookie 或 sessionStorage 获取房间信息
+            roomId = new URLSearchParams(window.location.search).get('id');
+            roomCode = new URLSearchParams(window.location.search).get('code');
+            
+            // Cookie 工具函数
+            function getCookie(name) {
+                const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+                return match ? decodeURIComponent(match[2]) : null;
+            }
+            
+            // 优先从 sessionStorage 获取，回退到 cookie
+            userId = sessionStorage.getItem('user_id') || getCookie('charade2_uid');
+            isHost = sessionStorage.getItem('is_host') === 'true' || getCookie('charade2_host') === 'true';
+            roomCode = roomCode || sessionStorage.getItem('roomCode') || getCookie('charade2_code');
+
+            if (!roomId || !userId) {
+                alert('无效的房间链接');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // 显示房间码
+            document.getElementById('room-code-display').textContent = roomCode || '------';
+            document.getElementById('share-code').textContent = roomCode || '------';
+
+            // 开始轮询
+            pollRoomStatus();
+            pollInterval = setInterval(pollRoomStatus, 2000);
+        });
+
+        // 轮询房间状态
+        async function pollRoomStatus() {
+            try {
+                const res = await fetch(`api/get_room_status.php?room_id=${roomId}&user_id=${userId}`);
+                const data = await res.json();
+
+                if (!data.success) {
+                    if (data.error === '房间不存在') {
+                        alert('房间已关闭');
+                        window.location.href = 'index.html';
+                    }
+                    return;
+                }
+
+                updateUI(data);
+                
+                // 如果检测到 AI 需要行动，触发 AI 行动
+                if (data.need_ai_action) {
+                    setTimeout(() => triggerAIAction(), 500);
+                }
+            } catch (e) {
+                console.error('轮询失败:', e);
+            }
+        }
+
+        // 更新 UI
+        function updateUI(data) {
+            // 更新玩家列表
+            const playerList = document.getElementById('player-list');
+            playerList.innerHTML = data.players.map(p => `
+                <li class="player-item ${p.id === userId ? 'self' : ''}">
+                    <div class="player-info">
+                        <div class="player-avatar">${p.nickname[0]}</div>
+                        <span class="player-name">
+                            ${p.nickname}
+                            ${p.is_host ? '<span class="host-badge">房主</span>' : ''}
+                            ${p.is_ai ? '<span class="host-badge" style="background: #4CAF50;">AI</span>' : ''}
+                        </span>
+                    </div>
+                    <span class="player-score">${p.score}分</span>
+                </li>
+            `).join('');
+
+            document.getElementById('player-count').textContent = data.players.length;
+
+            // 更新开始按钮
+            const btnStart = document.getElementById('btn-start');
+            if (isHost && data.players.length >= 2 && data.room.status === 'waiting') {
+                btnStart.disabled = false;
+            } else {
+                btnStart.disabled = true;
+            }
+
+            // 更新房间状态
+            if (data.room.status === 'waiting') {
+                document.getElementById('room-status').textContent = `等待玩家加入... (${data.players.length}/8)`;
+            } else if (data.room.status === 'playing') {
+                document.getElementById('room-status').textContent = '游戏进行中';
+                showPlayingView(data);
+            }
+
+            // 更新聊天消息
+            if (data.messages) {
+                updateChat(data.messages);
+            }
+        }
+
+        // 显示游戏视图
+        function showPlayingView(data) {
+            document.getElementById('waiting-view').classList.add('hidden');
+            document.getElementById('playing-view').classList.remove('hidden');
+
+            document.getElementById('current-round').textContent = data.room.current_round || 1;
+            document.getElementById('max-rounds').textContent = data.room.max_rounds || 5;
+
+            if (data.room.describer_id === userId) {
+                // 我是描述者
+                document.getElementById('describer-view').classList.remove('hidden');
+                document.getElementById('guesser-view').classList.add('hidden');
+                document.getElementById('current-word').textContent = data.room.current_word || '加载中...';
+            } else {
+                // 我是猜测者
+                document.getElementById('describer-view').classList.add('hidden');
+                document.getElementById('guesser-view').classList.remove('hidden');
+                document.getElementById('description-text').textContent = data.room.current_description || '等待描述...';
+            }
+        }
+
+        // 更新聊天
+        function updateChat(messages) {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = messages.map(m => `
+                <div class="chat-msg ${m.type}">
+                    ${m.type !== 'system' ? `<div class="sender">${m.sender}</div>` : ''}
+                    <div class="text">${m.message}</div>
+                    <div class="time">${m.time}</div>
+                </div>
+            `).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 开始游戏
+        async function startGame() {
+            try {
+                const res = await fetch('api/start_game.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_id: roomId, user_id: userId })
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    alert(data.error || '开始失败');
+                } else if (data.need_ai_action) {
+                    // 如果第一个描述者是 AI，触发 AI 行动
+                    setTimeout(() => triggerAIAction(), 1000);
+                }
+            } catch (e) {
+                alert('网络错误');
+            }
+        }
+
+        // 发送描述
+        async function sendDescription() {
+            const desc = document.getElementById('description-input').value.trim();
+            if (!desc) return;
+
+            try {
+                const res = await fetch('api/send_description.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_id: roomId, user_id: userId, description: desc })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('description-input').value = '';
+                    // 如果有 AI 玩家需要猜测，触发 AI 行动
+                    if (data.need_ai_guess) {
+                        setTimeout(() => triggerAIAction(), 1500);
+                    }
+                } else {
+                    alert(data.error || '发送失败');
+                }
+            } catch (e) {
+                alert('网络错误');
+            }
+        }
+
+        // 提交猜测
+        async function submitGuess() {
+            const guess = document.getElementById('guess-input').value.trim();
+            if (!guess) return;
+
+            try {
+                const res = await fetch('api/submit_guess.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_id: roomId, user_id: userId, guess: guess })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('guess-input').value = '';
+                    if (data.correct) {
+                        alert('🎉 猜对了！+10分');
+                        // 如果下一个描述者是 AI，触发 AI 行动
+                        if (data.need_ai_action) {
+                            setTimeout(() => triggerAIAction(), 1500);
+                        }
+                    }
+                } else {
+                    alert(data.error || '提交失败');
+                }
+            } catch (e) {
+                alert('网络错误');
+            }
+        }
+
+        // 发送聊天
+        async function sendChat() {
+            const msg = document.getElementById('chat-input').value.trim();
+            if (!msg) return;
+
+            try {
+                await fetch('api/send_chat.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_id: roomId, user_id: userId, message: msg })
+                });
+                document.getElementById('chat-input').value = '';
+            } catch (e) {
+                console.error('发送失败:', e);
+            }
+        }
+
+        // 添加 AI 玩家
+        async function addAIPlayer() {
+            try {
+                const res = await fetch('api/add_ai_player.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_id: roomId, user_id: userId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    console.log('添加 AI 玩家成功:', data.ai_nickname);
+                } else {
+                    alert(data.error || '添加失败');
+                }
+            } catch (e) {
+                alert('网络错误');
+            }
+        }
+
+        // 离开房间
+        function leaveRoom() {
+            if (confirm('确定要离开房间吗？')) {
+                clearInterval(pollInterval);
+                window.location.href = 'index.html';
+            }
+        }
+
+        // 触发 AI 行动
+        async function triggerAIAction() {
+            try {
+                const res = await fetch('api/ai_action.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_id: roomId })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    console.log('AI 行动成功:', data.action);
+                    // 如果 AI 猜对了，可能需要继续触发下一个 AI 行动
+                    if (data.correct && data.need_ai_action) {
+                        setTimeout(() => triggerAIAction(), 1500);
+                    }
+                } else {
+                    console.error('AI 行动失败:', data.error);
+                }
+            } catch (e) {
+                console.error('AI 行动网络错误:', e);
+            }
+        }
+
+        // 回车发送
+        document.getElementById('chat-input').addEventListener('keypress', e => {
+            if (e.key === 'Enter') sendChat();
+        });
+    </script>
+</body>
+</html>
