@@ -134,7 +134,7 @@ try {
             $stmt->execute([$newGiveUpCount, $roomId]);
             
             $stmt = $pdo->prepare("INSERT INTO chat_messages (room_id, player_id, message, type) VALUES (?, ?, ?, 'system')");
-            $stmt->execute([$roomId, $aiGuesser['id'], '玩家 {$aiGuesser['nickname']} 放弃了猜测']);
+            $stmt->execute([$roomId, $aiGuesser['id'], "玩家 {$aiGuesser['nickname']} 放弃了猜测"]);
             
             jsonResponse(['success' => true, 'action' => 'give_up', 'give_up_count' => $newGiveUpCount]);
         }
