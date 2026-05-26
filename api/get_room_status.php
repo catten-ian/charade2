@@ -20,10 +20,19 @@ try {
         jsonResponse(['success' => false, 'error' => '房间不存在']);
     }
 
-    // 获取玩家列表
-    $stmt = $pdo->prepare("SELECT id, nickname, is_host, is_ai, score, status FROM players WHERE room_id = ? ORDER BY joined_at");
+    // 获取玩家列表（包含 has_given_up）
+    $stmt = $pdo->prepare("SELECT id, nickname, is_host, is_ai, score, status, has_given_up FROM players WHERE room_id = ? ORDER BY joined_at");
     $stmt->execute([$roomId]);
     $players = $stmt->fetchAll();
+    
+    // 获取当前玩家的 has_given_up 状态
+    $currentPlayerGivenUp = false;
+    foreach ($players as $player) {
+        if ($player['id'] === $userId) {
+            $currentPlayerGivenUp = !empty($player['has_given_up']);
+            break;
+        }
+    }
 
     // 获取最近的聊天消息
     $stmt = $pdo->prepare("
@@ -81,13 +90,30 @@ try {
         }
     }
 
-    jsonResponse([
+    // 准备返回数据
+    $responseData = [
         'success' => true,
         'room' => $room,
         'players' => $players,
         'messages' => $messages,
-        'need_ai_action' => $needAIAction
-    ]);
+        'need_ai_action' => $needAIAction,
+        'current_player_given_up' => $currentPlayerGivenUp
+    ];
+    
+    // 如果当前用户是描述者，返回词语选项
+    if ($room['describer_id'] === $userId && $room['word_options']) {
+        $responseData['word_options'] = json_decode($room['word_options'], true);
+    }
+    
+    // 返回玩家顺序
+    if ($room['player_order']) {
+        $responseData['player_order'] = json_decode($room['player_order'], true);
+    }
+    
+    // 返回放弃计数
+    $responseData['give_up_count'] = $room['give_up_count'] ?? 0;
+
+    jsonResponse($responseData);
 
 } catch (PDOException $e) {
     jsonResponse(['success' => false, 'error' => '查询失败']);

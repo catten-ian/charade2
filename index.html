@@ -192,6 +192,25 @@
 
         <!-- 创建房间界面 -->
         <div id="create-view" class="hidden">
+            <div style="text-align: left; margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">AI 模式：</label>
+                <select id="ai-mode" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
+                    <option value="both">🤖 AI 参与描述和猜测</option>
+                    <option value="describe_only">🗣️ AI 只描述，不猜测</option>
+                    <option value="guess_only">🤔 AI 只猜测，不描述</option>
+                </select>
+            </div>
+            
+            <div style="text-align: left; margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">词语选择数量：</label>
+                <select id="word-choices" style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px;">
+                    <option value="1">1 个词语（默认）</option>
+                    <option value="2">2 个词语可选</option>
+                    <option value="3">3 个词语可选</option>
+                    <option value="4">4 个词语可选</option>
+                </select>
+            </div>
+            
             <button class="btn btn-primary" onclick="createRoom()" id="create-btn">
                 🎮 开始游戏
             </button>
@@ -250,12 +269,16 @@
             const btn = document.getElementById('create-btn');
             btn.classList.add('loading');
             btn.textContent = '创建中...';
+            
+            // 获取用户选择的选项
+            const aiMode = document.getElementById('ai-mode').value;
+            const wordChoices = parseInt(document.getElementById('word-choices').value);
 
             try {
                 const response = await fetch('api/create_room.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({})
+                    body: JSON.stringify({ ai_mode: aiMode, word_choices: wordChoices })
                 });
                 const data = await response.json();
 

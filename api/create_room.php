@@ -6,6 +6,20 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(['success' => false, 'error' => '无效请求方法']);
 }
 
+$input = json_decode(file_get_contents('php://input'), true);
+$aiMode = $input['ai_mode'] ?? 'both'; // 默认 both
+$wordChoices = intval($input['word_choices'] ?? 1); // 默认 1 个词语
+
+// 验证 AI 模式
+if (!in_array($aiMode, ['both', 'describe_only', 'guess_only'])) {
+    $aiMode = 'both';
+}
+
+// 验证词语选择数量（1-4）
+if ($wordChoices < 1 || $wordChoices > 4) {
+    $wordChoices = 1;
+}
+
 $pdo = getDB();
 
 // 生成房间码
@@ -21,12 +35,12 @@ $userId = generateUserId();
 try {
     $pdo->beginTransaction();
     
-    // 创建房间
+    // 创建房间（包含 ai_mode 和 word_choices）
     $stmt = $pdo->prepare("
-        INSERT INTO rooms (id, room_code, host_id, status, created_at, updated_at)
-        VALUES (?, ?, ?, 'waiting', NOW(), NOW())
+        INSERT INTO rooms (id, room_code, host_id, status, ai_mode, word_choices, created_at, updated_at)
+        VALUES (?, ?, ?, 'waiting', ?, ?, NOW(), NOW())
     ");
-    $stmt->execute([$roomId, $roomCode, $userId]);
+    $stmt->execute([$roomId, $roomCode, $userId, $aiMode, $wordChoices]);
     
     // 添加房主为玩家
     $stmt = $pdo->prepare("

@@ -38,10 +38,27 @@ try {
 
     $describerIsAI = !empty($describer['is_ai']);
     $hasDescription = !empty($room['current_description']);
+    $aiMode = $room['ai_mode'] ?? 'both';
+    $wordOptions = $room['word_options'] ? json_decode($room['word_options'], true) : null;
 
     // 情况1：描述者是AI，还没描述 → AI生成描述
     if ($describerIsAI && !$hasDescription) {
-        $word = $room['current_word'];
+        // 检查 AI 模式（guess_only 的 AI 不能描述）
+        if ($aiMode === 'guess_only') {
+            jsonResponse(['success' => false, 'error' => 'AI 在 guess_only 模式下不能描述']);
+        }
+        
+        // 如果有多个词语选项，AI 先选择一个
+        if ($wordOptions && count($wordOptions) > 1) {
+            // AI 随机选择一个词语
+            $selectedWord = $wordOptions[array_rand($wordOptions)];
+            $stmt = $pdo->prepare("UPDATE rooms SET current_word = ?, word_options = NULL WHERE id = ?");
+            $stmt->execute([$selectedWord, $roomId]);
+            $word = $selectedWord;
+        } else {
+            $word = $room['current_word'];
+        }
+        
         $description = generateAIDescription($word);
         
         // 保存描述
@@ -60,10 +77,15 @@ try {
 
     // 情况2：已经有描述 → 让AI玩家（非描述者）猜测
     if ($hasDescription) {
-        // 找出所有AI玩家（除了当前描述者）
+        // 找出所有AI玩家（除了当前描述者），且根据 ai_mode 过滤
         $stmt = $pdo->prepare("SELECT * FROM players WHERE room_id = ? AND id != ? AND is_ai = 1");
         $stmt->execute([$roomId, $room['describer_id']]);
-        $aiGuessers = $stmt->fetchAll();
+        $allAIGuessers = $stmt->fetchAll();
+        
+        // 过滤掉 describe_only 模式的 AI
+        $aiGuessers = array_filter($allAIGuessers, function($ai) use ($aiMode) {
+            return $aiMode !== 'describe_only';
+        });
         
         if (empty($aiGuessers)) {
             jsonResponse(['success' => false, 'error' => '没有可猜测的AI']);
@@ -95,6 +117,27 @@ try {
         // 检查是否正确（精确匹配或包含）
         $correct = (strtolower($guess) === strtolower($word)) || 
                    (mb_strlen($guess) > 0 && mb_strpos($guess, $word) !== false);
+        
+        // 如果AI猜不出来（猜测为空或不合理），有 20% 概率放弃
+        $giveUp = false;
+        if (!$correct && mb_strlen($guess) < 2) {
+            $giveUp = (rand(1, 100) <= 20); // 20% 概率放弃
+        }
+        
+        if ($giveUp) {
+            // AI 放弃猜测
+            $stmt = $pdo->prepare("UPDATE players SET has_given_up = 1 WHERE id = ?");
+            $stmt->execute([$aiGuesser['id']]);
+            
+            $newGiveUpCount = $room['give_up_count'] + 1;
+            $stmt = $pdo->prepare("UPDATE rooms SET give_up_count = ?, updated_at = NOW() WHERE id = ?");
+            $stmt->execute([$newGiveUpCount, $roomId]);
+            
+            $stmt = $pdo->prepare("INSERT INTO chat_messages (room_id, player_id, message, type) VALUES (?, ?, ?, 'system')");
+            $stmt->execute([$roomId, $aiGuesser['id'], '玩家 {$aiGuesser['nickname']} 放弃了猜测']);
+            
+            jsonResponse(['success' => true, 'action' => 'give_up', 'give_up_count' => $newGiveUpCount]);
+        }
         
         // 发送猜测消息
         $stmt = $pdo->prepare("

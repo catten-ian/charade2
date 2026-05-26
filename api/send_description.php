@@ -9,6 +9,7 @@ $input = json_decode(file_get_contents('php://input'), true);
 $roomId = $input['room_id'] ?? '';
 $userId = $input['user_id'] ?? '';
 $description = $input['description'] ?? '';
+$selectedWord = $input['selected_word'] ?? null; // 新增：选中的词语
 
 if (!$roomId || !$userId || !$description) {
     jsonResponse(['success' => false, 'error' => '参数缺失']);
@@ -18,12 +19,24 @@ $pdo = getDB();
 
 try {
     // 检查是否是当前描述者
-    $stmt = $pdo->prepare("SELECT describer_id, current_word FROM rooms WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT describer_id, current_word, word_options, ai_mode FROM rooms WHERE id = ?");
     $stmt->execute([$roomId]);
     $room = $stmt->fetch();
 
     if (!$room || $room['describer_id'] !== $userId) {
         jsonResponse(['success' => false, 'error' => '你不是描述者']);
+    }
+
+    // 如果有词语选择（word_options 不为空），处理词语选择
+    if ($selectedWord && $room['word_options']) {
+        $wordOptions = json_decode($room['word_options'], true);
+        if (!in_array($selectedWord, $wordOptions)) {
+            jsonResponse(['success' => false, 'error' => '选择的词语不在选项中']);
+        }
+        // 更新当前词语
+        $stmt = $pdo->prepare("UPDATE rooms SET current_word = ?, word_options = NULL WHERE id = ?");
+        $stmt->execute([$selectedWord, $roomId]);
+        $room['current_word'] = $selectedWord;
     }
 
     // 检查描述是否包含词语本身

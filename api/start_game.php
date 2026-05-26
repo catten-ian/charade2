@@ -34,23 +34,38 @@ try {
     }
 
     // 检查玩家数量
-    $stmt = $pdo->prepare("SELECT COUNT(*) as cnt FROM players WHERE room_id = ?");
+    $stmt = $pdo->prepare("SELECT id, nickname, is_ai FROM players WHERE room_id = ?");
     $stmt->execute([$roomId]);
-    $playerCount = $stmt->fetch()['cnt'];
+    $players = $stmt->fetchAll();
+    $playerCount = count($players);
 
     if ($playerCount < 2) {
         jsonResponse(['success' => false, 'error' => '至少需要2名玩家']);
     }
 
-    // 随机选择第一个描述者
-    $stmt = $pdo->prepare("SELECT id, is_ai FROM players WHERE room_id = ? ORDER BY RAND() LIMIT 1");
-    $stmt->execute([$roomId]);
-    $describer = $stmt->fetch();
+    // 随机排列玩家顺序
+    shuffle($players);
+    $playerOrder = array_column($players, 'id');
+    $playerOrderJson = json_encode($playerOrder);
+    
+    // 第一个描述者
+    $describer = $players[0];
 
-    // 随机选择一个词语
-    $stmt = $pdo->prepare("SELECT word FROM words ORDER BY RAND() LIMIT 1");
-    $stmt->execute();
-    $word = $stmt->fetch()['word'];
+    // 获取词语选择数量
+    $stmt = $pdo->prepare("SELECT word_choices FROM rooms WHERE id = ?");
+    $stmt->execute([$roomId]);
+    $roomSettings = $stmt->fetch();
+    $wordChoices = $roomSettings['word_choices'] ?? 1;
+
+    // 根据设置生成多个词语选项
+    $stmt = $pdo->prepare("SELECT word FROM words ORDER BY RAND() LIMIT ?");
+    $stmt->execute([$wordChoices]);
+    $words = $stmt->fetchAll();
+    $wordOptions = array_column($words, 'word');
+    $wordOptionsJson = json_encode($wordOptions);
+    
+    // 如果只有一个词，直接设为当前词语
+    $currentWord = ($wordChoices === 1) ? $wordOptions[0] : null;
 
     // 开始游戏
     $pdo->beginTransaction();
@@ -61,10 +76,17 @@ try {
             current_round = 1, 
             describer_id = ?, 
             current_word = ?,
+            word_options = ?,
+            player_order = ?,
+            give_up_count = 0,
             updated_at = NOW()
         WHERE id = ?
     ");
-    $stmt->execute([$describer['id'], $word, $roomId]);
+    $stmt->execute([$describer['id'], $currentWord, $wordOptionsJson, $playerOrderJson, $roomId]);
+    
+    // 重置所有玩家的放弃标记
+    $stmt = $pdo->prepare("UPDATE players SET has_given_up = 0 WHERE room_id = ?");
+    $stmt->execute([$roomId]);
 
     // 发送系统消息
     $stmt = $pdo->prepare("
@@ -80,8 +102,10 @@ try {
 
     jsonResponse([
         'success' => true, 
-        'word' => $word, 
+        'word_options' => $wordOptions,
+        'current_word' => $currentWord,
         'describer_id' => $describer['id'],
+        'player_order' => $playerOrder,
         'need_ai_action' => $needAIAction
     ]);
 

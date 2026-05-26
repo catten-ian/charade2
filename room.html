@@ -251,6 +251,30 @@
             opacity: 0.8;
             margin-top: 10px;
         }
+        
+        /* 词语选择选项 */
+        .word-option {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px 25px;
+            margin: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .word-option:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .word-option.selected {
+            border-color: #ffd700;
+            background: rgba(255, 215, 0, 0.3);
+        }
 
         .description-area {
             width: 100%;
@@ -421,14 +445,27 @@
                 
                 <!-- 描述者视角 -->
                 <div id="describer-view" class="hidden">
-                    <div class="word-display">
-                        <div class="role">你是描述者</div>
-                        <div class="word" id="current-word">词语</div>
-                        <div class="hint-text">用文字描述这个词语，但不能直接说出来</div>
+                    <!-- 词语选择界面 -->
+                    <div id="word-selection-view" class="hidden">
+                        <div class="word-display">
+                            <div class="role">请选择一个词语进行描述</div>
+                            <div id="word-options-list" style="margin-top: 20px;">
+                                <!-- 动态生成词语选项 -->
+                            </div>
+                        </div>
                     </div>
-                    <div class="description-area">
-                        <textarea id="description-input" placeholder="输入你的描述..."></textarea>
-                        <button class="btn-send" onclick="sendDescription()">发送描述</button>
+                    
+                    <!-- 描述界面 -->
+                    <div id="description-input-view" class="hidden">
+                        <div class="word-display">
+                            <div class="role">你是描述者</div>
+                            <div class="word" id="current-word">词语</div>
+                            <div class="hint-text">用文字描述这个词语，但不能直接说出来</div>
+                        </div>
+                        <div class="description-area">
+                            <textarea id="description-input" placeholder="输入你的描述..."></textarea>
+                            <button class="btn-send" onclick="sendDescription()">发送描述</button>
+                        </div>
                     </div>
                 </div>
 
@@ -437,10 +474,12 @@
                     <div class="word-display">
                         <div class="role">描述者的提示</div>
                         <div class="word" id="description-text">等待描述...</div>
+                        <div id="give-up-info" style="font-size: 12px; margin-top: 10px; opacity: 0.8;"></div>
                     </div>
                     <div class="description-area">
                         <textarea id="guess-input" placeholder="输入你的猜测..."></textarea>
                         <button class="btn-send" onclick="submitGuess()">提交答案</button>
+                        <button class="btn-send" id="btn-give-up" onclick="giveUpGuess()" style="background: #e74c3c; margin-left: 10px;">猜不出来</button>
                     </div>
                 </div>
             </div>
@@ -574,17 +613,75 @@
             document.getElementById('current-round').textContent = data.room.current_round || 1;
             document.getElementById('max-rounds').textContent = data.room.max_rounds || 5;
 
+            // 显示放弃人数
+            const giveUpInfo = document.getElementById('give-up-info');
+            if (giveUpInfo) {
+                giveUpInfo.textContent = `已有 ${data.give_up_count || 0} 人放弃猜测`;
+            }
+
             if (data.room.describer_id === userId) {
                 // 我是描述者
                 document.getElementById('describer-view').classList.remove('hidden');
                 document.getElementById('guesser-view').classList.add('hidden');
-                document.getElementById('current-word').textContent = data.room.current_word || '加载中...';
+                
+                // 如果有词语选项，显示选择界面
+                if (data.word_options && data.word_options.length > 1) {
+                    showWordSelection(data.word_options);
+                } else {
+                    document.getElementById('word-selection-view').classList.add('hidden');
+                    document.getElementById('description-input-view').classList.remove('hidden');
+                    document.getElementById('current-word').textContent = data.room.current_word || '加载中...';
+                }
             } else {
                 // 我是猜测者
                 document.getElementById('describer-view').classList.add('hidden');
                 document.getElementById('guesser-view').classList.remove('hidden');
                 document.getElementById('description-text').textContent = data.room.current_description || '等待描述...';
+                
+                // 更新放弃按钮状态
+                const giveUpBtn = document.getElementById('btn-give-up');
+                if (giveUpBtn) {
+                    giveUpBtn.disabled = data.current_player_given_up;
+                    if (data.current_player_given_up) {
+                        giveUpBtn.textContent = '已放弃';
+                    }
+                }
             }
+        }
+        
+        // 显示词语选择界面
+        function showWordSelection(words) {
+            document.getElementById('word-selection-view').classList.remove('hidden');
+            document.getElementById('describer-input-view').classList.add('hidden');
+            
+            const wordList = document.getElementById('word-options-list');
+            wordList.innerHTML = words.map((word, index) => `
+                <button class="word-option" onclick="selectWord('${word}')">
+                    ${index + 1}. ${word}
+                </button>
+            `).join('');
+        }
+        
+        // 选择词语
+        let selectedWord = null;
+        function selectWord(word) {
+            selectedWord = word;
+            
+            // 更新UI
+            const buttons = document.querySelectorAll('.word-option');
+            buttons.forEach(btn => {
+                btn.classList.remove('selected');
+                if (btn.textContent.includes(word)) {
+                    btn.classList.add('selected');
+                }
+            });
+            
+            // 隐藏选择界面，显示描述界面
+            setTimeout(() => {
+                document.getElementById('word-selection-view').classList.add('hidden');
+                document.getElementById('description-input-view').classList.remove('hidden');
+                document.getElementById('current-word').textContent = word;
+            }, 500);
         }
 
         // 更新聊天
@@ -629,7 +726,12 @@
                 const res = await fetch('api/send_description.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ room_id: roomId, user_id: userId, description: desc })
+                    body: JSON.stringify({ 
+                        room_id: roomId, 
+                        user_id: userId, 
+                        description: desc,
+                        selected_word: selectedWord // 传递选中的词语
+                    })
                 });
                 const data = await res.json();
                 if (data.success) {
@@ -669,6 +771,32 @@
                     }
                 } else {
                     alert(data.error || '提交失败');
+                }
+            } catch (e) {
+                alert('网络错误');
+            }
+        }
+        
+        // 放弃猜测
+        async function giveUpGuess() {
+            if (!confirm('确定要放弃猜测吗？')) return;
+            
+            try {
+                const res = await fetch('api/give_up.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_id: roomId, user_id: userId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('btn-give-up').disabled = true;
+                    document.getElementById('btn-give-up').textContent = '已放弃';
+                    
+                    if (data.all_given_up) {
+                        alert('所有人都放弃了！描述者扣5分');
+                    }
+                } else {
+                    alert(data.error || '放弃失败');
                 }
             } catch (e) {
                 alert('网络错误');
